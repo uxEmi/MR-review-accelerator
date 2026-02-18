@@ -1,5 +1,5 @@
 import pytest
-from demo.app import add, divide, multiply
+from app import add, divide, multiply
 
 
 def test_add():
