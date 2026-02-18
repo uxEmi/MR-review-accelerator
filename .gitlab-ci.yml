@@ -7,8 +7,7 @@ test:unit:
   stage: test
   script:
     - pip install pytest
-    - python -m pytest demo/test_app.py -v --tb=short --strict-markers
-  allow_failure: false
+    - pytest demo/test_app.py -v
 
 lint:check:
   image: python:3.11
