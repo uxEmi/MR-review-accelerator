@@ -14,8 +14,10 @@ test:unit:
   script:
     - pip install pytest
     - cd demo
-    - pytest test_app.py -v
+    - pytest test_app.py -v --tb=short
   allow_failure: false
+  rules:
+    - when: always
 
 lint:check:
   image: python:3.11
@@ -25,3 +27,5 @@ lint:check:
     - cd demo
     - pylint app.py --fail-under=8.0
   allow_failure: true
+  rules:
+    - when: always
