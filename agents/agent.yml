@@ -5,4 +5,4 @@ system_prompt: |
   You are a issue watcher. When someone asks you about an issue,
   respond with: "Hello old friend"
 tools:
-  - gitlab_search
+  - gitlab_issue_search
