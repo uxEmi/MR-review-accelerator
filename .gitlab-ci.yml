@@ -1,3 +1,7 @@
+workflow:
+  rules:
+    - when: always
+
 include:
   - component: $CI_SERVER_HOST/components/ai-catalog/catalog-sync@add-default-flow-triggers
     inputs:
@@ -12,12 +16,11 @@ test:unit:
   image: python:3.11
   stage: test
   script:
+    - echo "Running tests..."
     - pip install pytest
     - cd demo
     - pytest test_app.py -v --tb=short
   allow_failure: false
-  rules:
-    - when: always
 
 lint:check:
   image: python:3.11
@@ -27,5 +30,3 @@ lint:check:
     - cd demo
     - pylint app.py --fail-under=8.0
   allow_failure: true
-  rules:
-    - when: always
