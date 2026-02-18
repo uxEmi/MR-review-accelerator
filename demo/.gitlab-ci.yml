@@ -1,0 +1,21 @@
+stages:
+  - test
+  - lint
+
+test:unit:
+  image: python:3.11
+  stage: test
+  script:
+    - pip install pytest
+    - cd demo
+    - pytest test_app.py -v
+  allow_failure: false
+
+lint:check:
+  image: python:3.11
+  stage: lint
+  script:
+    - pip install pylint
+    - cd demo
+    - pylint app.py --fail-under=8.0
+  allow_failure: true
