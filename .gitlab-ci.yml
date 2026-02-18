@@ -1,14 +1,4 @@
-workflow:
-  rules:
-    - when: always
-
-include:
-  - component: $CI_SERVER_HOST/components/ai-catalog/catalog-sync@add-default-flow-triggers
-    inputs:
-      group_id: "121124982"
-
 stages:
-  - sync
   - test
   - lint
 
