@@ -5,17 +5,19 @@ stages:
 test:unit:
   image: python:3.11
   stage: test
+  before_script:
+    - cd demo
   script:
     - pip install pytest
-    - cd demo
-    - pytest test_app.py -v
+    - pytest test_app.py -v --tb=long
   allow_failure: false
 
 lint:check:
   image: python:3.11
   stage: lint
+  before_script:
+    - cd demo
   script:
     - pip install pylint
-    - cd demo
     - pylint app.py --fail-under=8.0
   allow_failure: true
