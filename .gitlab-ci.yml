@@ -6,10 +6,8 @@ test:unit:
   image: python:3.11
   stage: test
   script:
-    - echo "Running tests..."
     - pip install pytest
-    - cd demo
-    - pytest test_app.py -v --tb=short
+    - python -m pytest demo/test_app.py -v --tb=short --strict-markers
   allow_failure: false
 
 lint:check:
@@ -17,6 +15,5 @@ lint:check:
   stage: lint
   script:
     - pip install pylint
-    - cd demo
-    - pylint app.py --fail-under=8.0
+    - pylint demo/app.py --fail-under=8.0
   allow_failure: true
