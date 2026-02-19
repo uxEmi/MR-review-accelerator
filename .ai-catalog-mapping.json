@@ -19,7 +19,103 @@
         "synced_at": "2026-02-19T11:42:28.516Z",
         "definition_hash": "408af8f8d007feee"
       }
+    },
+    "agents/bug-security-detector.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1003529",
+      "name": "Bug Security Detector",
+      "created_at": "2026-02-19T13:52:15.513Z",
+      "item_consumers": {
+        "group": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268061"
+        },
+        "project": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268062"
+        }
+      },
+      "latest_sync": {
+        "git_tag": "v1",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-02-19T13:52:15.513Z",
+        "definition_hash": "f3cd25326af43050"
+      }
+    },
+    "agents/code-quality-reviewer.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1003530",
+      "name": "Code Quality Reviewer",
+      "created_at": "2026-02-19T13:52:16.798Z",
+      "item_consumers": {
+        "group": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268063"
+        },
+        "project": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268064"
+        }
+      },
+      "latest_sync": {
+        "git_tag": "v1",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-02-19T13:52:16.798Z",
+        "definition_hash": "37a62a9ce4e59b38"
+      }
+    },
+    "agents/diff-reader.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1003531",
+      "name": "Diff Analyzer",
+      "created_at": "2026-02-19T13:52:18.059Z",
+      "item_consumers": {
+        "group": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268065"
+        },
+        "project": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268066"
+        }
+      },
+      "latest_sync": {
+        "git_tag": "v1",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-02-19T13:52:18.059Z",
+        "definition_hash": "81d324011c0dc93c"
+      }
+    },
+    "agents/summary-reporter.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1003532",
+      "name": "Summary Reporter",
+      "created_at": "2026-02-19T13:52:19.342Z",
+      "item_consumers": {
+        "group": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268067"
+        },
+        "project": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268068"
+        }
+      },
+      "latest_sync": {
+        "git_tag": "v1",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-02-19T13:52:19.342Z",
+        "definition_hash": "69c75e43b01cbe6a"
+      }
     }
   },
-  "flows": {}
+  "flows": {
+    "flows/flow.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1003533",
+      "name": "MR Review Accelerator",
+      "created_at": "2026-02-19T13:52:20.708Z",
+      "item_consumers": {
+        "group": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268069"
+        },
+        "project": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/4268070"
+        }
+      },
+      "latest_sync": {
+        "git_tag": "v1",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-02-19T13:52:20.708Z",
+        "definition_hash": "e17cfad31cf07bc5"
+      }
+    }
+  }
 }
