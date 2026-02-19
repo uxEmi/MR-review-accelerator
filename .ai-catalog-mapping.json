@@ -15,9 +15,9 @@
       },
       "latest_sync": {
         "git_tag": "v1",
-        "catalog_version": "1.0.1",
-        "synced_at": "2026-02-19T11:29:04.424Z",
-        "definition_hash": "d294b90905244357"
+        "catalog_version": "1.0.2",
+        "synced_at": "2026-02-19T11:42:28.516Z",
+        "definition_hash": "408af8f8d007feee"
       }
     }
   },
