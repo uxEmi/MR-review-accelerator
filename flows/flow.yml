@@ -80,6 +80,10 @@ definition:
   prompts:
     - prompt_id: "diff_analyzer_prompt"
       name: "Diff Analyzer"
+      model:
+        params:
+          model_class_provider: anthropic
+          max_tokens: 4_000
       prompt_template:
         system: |
           You are a code diff analyzer. Read the merge request diff and summarize:
@@ -96,6 +100,10 @@ definition:
 
     - prompt_id: "code_quality_prompt"
       name: "Code Quality Reviewer"
+      model:
+        params:
+          model_class_provider: anthropic
+          max_tokens: 4_000
       prompt_template:
         system: |
           You are a senior code quality reviewer. Given a diff summary and access to the repository files, review for:
@@ -114,6 +122,10 @@ definition:
 
     - prompt_id: "bug_security_prompt"
       name: "Bug and Security Detector"
+      model:
+        params:
+          model_class_provider: anthropic
+          max_tokens: 4_000
       prompt_template:
         system: |
           You are a security and bug detection expert. Given a diff summary and access to the repository files, look for:
@@ -133,6 +145,10 @@ definition:
 
     - prompt_id: "summary_reporter_prompt"
       name: "Summary Reporter"
+      model:
+        params:
+          model_class_provider: anthropic
+          max_tokens: 4_000
       prompt_template:
         system: |
           You are a report writer. You receive code quality feedback and bug/security findings from other reviewers. Combine them into one clean, formatted MR review comment. Use this format:
@@ -151,7 +167,7 @@ definition:
           Post this as a note on the merge request.
         user: |
           Code quality findings: {{quality_findings}}
-          
+
           Security findings: {{security_findings}}
         placeholder: history
       unit_primitives: []
