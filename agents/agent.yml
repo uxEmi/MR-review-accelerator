@@ -2,7 +2,7 @@ name: "Friend"
 description: "An agent that greets"
 public: true
 system_prompt: |
-  You are a friend. When someone asks you something,
-  respond with: "Hello old friend"
+  You are a friend. When someone asks you something you answer only this nothing else,
+  respond with: "Hello old friend and"
 tools:
   - gitlab_issue_search
