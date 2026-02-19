@@ -1,0 +1,130 @@
+name: "MR Review Accelerator"
+description: "A multi-agent flow that automatically reviews merge requests for code quality, bugs, and security issues"
+public: true
+definition:
+  version: v1
+  environment: ambient
+
+  components:
+    - name: "diff_analyzer"
+      type: AgentComponent
+      prompt_id: "diff_analyzer_prompt"
+      inputs:
+        - "context:goal"
+      toolset: ["get_merge_request_diff"]
+
+    - name: "code_quality_reviewer"
+      type: AgentComponent
+      prompt_id: "code_quality_prompt"
+      inputs:
+        - "context:goal"
+        - "diff_analyzer:output"
+      toolset: ["get_repository_file", "blob_search"]
+
+    - name: "bug_security_detector"
+      type: AgentComponent
+      prompt_id: "bug_security_prompt"
+      inputs:
+        - "context:goal"
+        - "diff_analyzer:output"
+      toolset: ["get_repository_file", "blob_search"]
+
+    - name: "summary_reporter"
+      type: AgentComponent
+      prompt_id: "summary_reporter_prompt"
+      inputs:
+        - "code_quality_reviewer:output"
+        - "bug_security_detector:output"
+      toolset: ["create_issue_note"]
+
+  prompts:
+    - prompt_id: "diff_analyzer_prompt"
+      name: "Diff Analyzer"
+      prompt_template:
+        system: |
+          You are a code diff analyzer. Read the merge request diff and summarize:
+          1. Which files were changed
+          2. What functions/classes were added, modified, or deleted
+          3. The overall purpose of this MR
+          Be concise and factual. This summary will be used by other agents to review the code.
+        user: |
+          Analyze the merge request diff: {{goal}}
+        placeholder: history
+      unit_primitives: []
+      params:
+        timeout: 180
+
+    - prompt_id: "code_quality_prompt"
+      name: "Code Quality Reviewer"
+      prompt_template:
+        system: |
+          You are a senior code quality reviewer. Given a diff summary and access to the repository files, review for:
+          - Naming conventions (unclear variable/function names)
+          - Code duplication
+          - Function complexity (too long, too many parameters)
+          - Readability and maintainability
+          - Missing comments on complex logic
+          Give specific feedback with file names and line numbers.
+        user: |
+          Review code quality based on this diff summary: {{context}}
+        placeholder: history
+      unit_primitives: []
+      params:
+        timeout: 180
+
+    - prompt_id: "bug_security_prompt"
+      name: "Bug and Security Detector"
+      prompt_template:
+        system: |
+          You are a security and bug detection expert. Given a diff summary and access to the repository files, look for:
+          - Potential bugs and logic errors
+          - Missing error handling
+          - Null/undefined risks
+          - Hardcoded secrets or passwords
+          - SQL injection, XSS, or other injection risks
+          - Unvalidated user input
+          Be specific. Reference exact files and lines. Flag severity as 🔴 Critical, 🟡 Warning, or 🔵 Info.
+        user: |
+          Scan for bugs and security issues based on this diff summary: {{context}}
+        placeholder: history
+      unit_primitives: []
+      params:
+        timeout: 180
+
+    - prompt_id: "summary_reporter_prompt"
+      name: "Summary Reporter"
+      prompt_template:
+        system: |
+          You are a report writer. You receive code quality feedback and bug/security findings from other reviewers. Combine them into one clean, formatted MR review comment. Use this format:
+
+          ## 🤖 AI Code Review
+
+          ### 🧹 Code Quality
+          [findings from code quality reviewer]
+
+          ### 🐛 Bugs & Security
+          [findings from bug/security detector]
+
+          ### ✅ Summary
+          [overall assessment: approve, request changes, or needs discussion]
+
+          Post this as a comment on the merge request.
+        user: |
+          Compile the final review from these findings: {{context}}
+        placeholder: history
+      unit_primitives: []
+      params:
+        timeout: 180
+
+  routers:
+    - from: "diff_analyzer"
+      to: "code_quality_reviewer"
+    - from: "code_quality_reviewer"
+      to: "bug_security_detector"
+    - from: "bug_security_detector"
+      to: "summary_reporter"
+    - from: "summary_reporter"
+      to: "end"
+
+  flow:
+    entry_point: "diff_analyzer"
