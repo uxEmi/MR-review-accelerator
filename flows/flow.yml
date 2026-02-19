@@ -11,7 +11,9 @@ definition:
       prompt_id: "diff_analyzer_prompt"
       inputs:
         - "context:goal"
-      toolset: ["get_merge_request_diff"]
+      toolset:
+        - "list_merge_request_diffs"
+        - "get_merge_request"
 
     - name: "code_quality_reviewer"
       type: AgentComponent
@@ -19,7 +21,10 @@ definition:
       inputs:
         - "context:goal"
         - "diff_analyzer:output"
-      toolset: ["get_repository_file", "blob_search"]
+      toolset:
+        - "get_repository_file"
+        - "gitlab_blob_search"
+        - "read_file"
 
     - name: "bug_security_detector"
       type: AgentComponent
@@ -27,7 +32,10 @@ definition:
       inputs:
         - "context:goal"
         - "diff_analyzer:output"
-      toolset: ["get_repository_file", "blob_search"]
+      toolset:
+        - "get_repository_file"
+        - "gitlab_blob_search"
+        - "read_file"
 
     - name: "summary_reporter"
       type: AgentComponent
@@ -35,7 +43,8 @@ definition:
       inputs:
         - "code_quality_reviewer:output"
         - "bug_security_detector:output"
-      toolset: ["create_issue_note"]
+      toolset:
+        - "create_merge_request_note"
 
   prompts:
     - prompt_id: "diff_analyzer_prompt"
@@ -83,7 +92,7 @@ definition:
           - Hardcoded secrets or passwords
           - SQL injection, XSS, or other injection risks
           - Unvalidated user input
-          Be specific. Reference exact files and lines. Flag severity as 🔴 Critical, 🟡 Warning, or 🔵 Info.
+          Be specific. Reference exact files and lines. Flag severity as Critical, Warning, or Info.
         user: |
           Scan for bugs and security issues based on this diff summary: {{context}}
         placeholder: history
@@ -97,18 +106,18 @@ definition:
         system: |
           You are a report writer. You receive code quality feedback and bug/security findings from other reviewers. Combine them into one clean, formatted MR review comment. Use this format:
 
-          ## 🤖 AI Code Review
+          ## AI Code Review
 
-          ### 🧹 Code Quality
+          ### Code Quality
           [findings from code quality reviewer]
 
-          ### 🐛 Bugs & Security
+          ### Bugs and Security
           [findings from bug/security detector]
 
-          ### ✅ Summary
+          ### Summary
           [overall assessment: approve, request changes, or needs discussion]
 
-          Post this as a comment on the merge request.
+          Post this as a note on the merge request.
         user: |
           Compile the final review from these findings: {{context}}
         placeholder: history
