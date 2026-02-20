@@ -100,7 +100,7 @@
   "flows": {
     "flows/flow.yml": {
       "catalog_id": "gid://gitlab/Ai::Catalog::Item/1003533",
-      "name": "MR Review Accelerator",
+      "name": "Hello",
       "created_at": "2026-02-19T13:52:20.708Z",
       "item_consumers": {
         "group": {
@@ -112,9 +112,9 @@
       },
       "latest_sync": {
         "git_tag": "v1",
-        "catalog_version": "1.0.0",
-        "synced_at": "2026-02-19T13:52:20.708Z",
-        "definition_hash": "e17cfad31cf07bc5"
+        "catalog_version": "1.0.1",
+        "synced_at": "2026-02-20T07:55:26.730Z",
+        "definition_hash": "9a641c4b91d918d2"
       }
     }
   }
