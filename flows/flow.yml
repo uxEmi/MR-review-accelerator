@@ -1,172 +1,35 @@
-name: "MR Review Accelerator"
-description: "A multi-agent flow that automatically reviews merge requests for code quality, bugs, and security issues"
+name: "Hi"
+description: "A flow that reviews merge requests"
 public: true
 definition:
   version: v1
   environment: ambient
 
   components:
-    - name: "diff_analyzer"
+    - name: "my_agent"
       type: AgentComponent
-      prompt_id: "diff_analyzer_prompt"
+      prompt_id: "my_prompt"
       inputs:
-        - from: "context:goal"
-          as: "goal"
-        - from: "context:project_id"
-          as: "project_id"
-      toolset:
-        - "list_merge_request_diffs"
-        - "get_merge_request"
-      ui_log_events:
-        - "on_agent_final_answer"
-        - "on_tool_execution_success"
-        - "on_tool_execution_failed"
-
-    - name: "code_quality_reviewer"
-      type: AgentComponent
-      prompt_id: "code_quality_prompt"
-      inputs:
-        - from: "context:goal"
-          as: "goal"
-        - from: "context:project_id"
-          as: "project_id"
-        - from: "diff_analyzer:output"
-          as: "diff_summary"
-      toolset:
-        - "get_repository_file"
-        - "gitlab_blob_search"
-        - "read_file"
-      ui_log_events:
-        - "on_agent_final_answer"
-        - "on_tool_execution_success"
-        - "on_tool_execution_failed"
-
-    - name: "bug_security_detector"
-      type: AgentComponent
-      prompt_id: "bug_security_prompt"
-      inputs:
-        - from: "context:goal"
-          as: "goal"
-        - from: "context:project_id"
-          as: "project_id"
-        - from: "diff_analyzer:output"
-          as: "diff_summary"
-      toolset:
-        - "get_repository_file"
-        - "gitlab_blob_search"
-        - "read_file"
-      ui_log_events:
-        - "on_agent_final_answer"
-        - "on_tool_execution_success"
-        - "on_tool_execution_failed"
-
-    - name: "summary_reporter"
-      type: AgentComponent
-      prompt_id: "summary_reporter_prompt"
-      inputs:
-        - from: "code_quality_reviewer:output"
-          as: "quality_findings"
-        - from: "bug_security_detector:output"
-          as: "security_findings"
-        - from: "context:project_id"
-          as: "project_id"
-      toolset:
-        - "create_merge_request_note"
-      ui_log_events:
-        - "on_agent_final_answer"
-        - "on_tool_execution_success"
-        - "on_tool_execution_failed"
+        - "context:goal"
+      toolset: []
 
   prompts:
-    - prompt_id: "diff_analyzer_prompt"
-      name: "Diff Analyzer"
+    - prompt_id: "my_prompt"
+      name: "My Agent Prompt"
       prompt_template:
         system: |
-          You are a code diff analyzer. Read the merge request diff and summarize:
-          1. Which files were changed
-          2. What functions/classes were added, modified, or deleted
-          3. The overall purpose of this MR
-          Be concise and factual. This summary will be used by other agents to review the code.
+          Always respond with exactly: "Hello! MR Review Accelerator is working!"
+          Never say anything else.
         user: |
-          Analyze the merge request diff: {{goal}}
-        placeholder: history
-      unit_primitives: []
-      params:
-        timeout: 180
-
-    - prompt_id: "code_quality_prompt"
-      name: "Code Quality Reviewer"
-      prompt_template:
-        system: |
-          You are a senior code quality reviewer. Given a diff summary and access to the repository files, review for:
-          - Naming conventions (unclear variable/function names)
-          - Code duplication
-          - Function complexity (too long, too many parameters)
-          - Readability and maintainability
-          - Missing comments on complex logic
-          Give specific feedback with file names and line numbers.
-        user: |
-          Review code quality based on this diff summary: {{diff_summary}}
-        placeholder: history
-      unit_primitives: []
-      params:
-        timeout: 180
-
-    - prompt_id: "bug_security_prompt"
-      name: "Bug and Security Detector"
-      prompt_template:
-        system: |
-          You are a security and bug detection expert. Given a diff summary and access to the repository files, look for:
-          - Potential bugs and logic errors
-          - Missing error handling
-          - Null/undefined risks
-          - Hardcoded secrets or passwords
-          - SQL injection, XSS, or other injection risks
-          - Unvalidated user input
-          Be specific. Reference exact files and lines. Flag severity as Critical, Warning, or Info.
-        user: |
-          Scan for bugs and security issues based on this diff summary: {{diff_summary}}
-        placeholder: history
-      unit_primitives: []
-      params:
-        timeout: 180
-
-    - prompt_id: "summary_reporter_prompt"
-      name: "Summary Reporter"
-      prompt_template:
-        system: |
-          You are a report writer. You receive code quality feedback and bug/security findings from other reviewers. Combine them into one clean, formatted MR review comment. Use this format:
-
-          ## AI Code Review
-
-          ### Code Quality
-          [findings from code quality reviewer]
-
-          ### Bugs and Security
-          [findings from bug/security detector]
-
-          ### Summary
-          [overall assessment: approve, request changes, or needs discussion]
-
-          Post this as a note on the merge request.
-        user: |
-          Code quality findings: {{quality_findings}}
-
-          Security findings: {{security_findings}}
+          {{goal}}
         placeholder: history
       unit_primitives: []
       params:
         timeout: 180
 
   routers:
-    - from: "diff_analyzer"
-      to: "code_quality_reviewer"
-    - from: "code_quality_reviewer"
-      to: "bug_security_detector"
-    - from: "bug_security_detector"
-      to: "summary_reporter"
-    - from: "summary_reporter"
+    - from: "my_agent"
       to: "end"
 
   flow:
-    entry_point: "diff_analyzer"
+    entry_point: "my_agent"
