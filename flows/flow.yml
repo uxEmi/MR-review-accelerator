@@ -55,6 +55,7 @@ definition:
           Reviewed by MR Review Accelerator
 
           Be specific. Reference exact file names and line numbers.
+          Always use the tools provided to gather information before posting your review.
         user: |
           {{goal}}
         placeholder: history
