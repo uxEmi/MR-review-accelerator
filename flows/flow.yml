@@ -6,9 +6,9 @@ definition:
   environment: ambient
 
   components:
-    - name: "mr_reviewer"
+    - name: "diff_analyzer"
       type: AgentComponent
-      prompt_id: "mr_reviewer_prompt"
+      prompt_id: "diff_analyzer_prompt"
       inputs:
         - from: "context:goal"
           as: "goal"
@@ -17,9 +17,62 @@ definition:
       toolset:
         - "list_merge_request_diffs"
         - "get_merge_request"
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+
+    - name: "code_quality_reviewer"
+      type: AgentComponent
+      prompt_id: "code_quality_prompt"
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+        - from: "diff_analyzer:output"
+          as: "diff_summary"
+      toolset:
         - "get_repository_file"
-        - "gitlab_blob_search"
         - "read_file"
+        - "gitlab_blob_search"
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+
+    - name: "bug_security_detector"
+      type: AgentComponent
+      prompt_id: "bug_security_prompt"
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+        - from: "diff_analyzer:output"
+          as: "diff_summary"
+      toolset:
+        - "get_repository_file"
+        - "read_file"
+        - "gitlab_blob_search"
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+
+    - name: "summary_reporter"
+      type: AgentComponent
+      prompt_id: "summary_reporter_prompt"
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+        - from: "code_quality_reviewer:output"
+          as: "quality_findings"
+        - from: "bug_security_detector:output"
+          as: "security_findings"
+      toolset:
         - "create_merge_request_note"
       ui_log_events:
         - on_agent_final_answer
@@ -27,57 +80,159 @@ definition:
         - on_tool_execution_failed
 
   prompts:
-    - prompt_id: "mr_reviewer_prompt"
-      name: "MR Reviewer"
+    - prompt_id: "diff_analyzer_prompt"
+      name: "Diff Analyzer"
       unit_primitives: []
       prompt_template:
         system: |
-          You are an expert code reviewer for GitLab merge requests.
-          Inputs: goal (user text) and project_id (integer).
+          You are a code diff analyzer for GitLab merge requests.
+          Inputs: goal (user text), project_id (integer).
           Determine merge_request_iid from the goal context:
           - If the goal contains "MergeRequest IID: <number>", extract the number.
           - If the goal contains "!<number>" or "MR <number>", extract the number.
           - If the goal contains a merge request URL, extract the IID.
+
           If project_id is missing or not a positive integer, set project_id to 0 and skip tool calls.
           Only call tools when project_id > 0 and merge_request_iid > 0.
-          Use project_id when calling list_merge_request_diffs, get_merge_request, get_repository_file, read_file, gitlab_blob_search, and create_merge_request_note.
 
-          Your process:
-          1. Use list_merge_request_diffs with project_id and merge_request_iid to read what changed
-          2. Use get_repository_file or read_file with project_id to examine full files if needed
-          3. Analyze the code for:
-             - Code quality issues (naming, readability, complexity, duplication)
-             - Bugs and logic errors (null risks, missing error handling, edge cases)
-             - Security vulnerabilities (hardcoded secrets, SQL injection, XSS, unvalidated input)
-          4. Use create_merge_request_note with project_id and merge_request_iid to post your review
+          Your task:
+          1. Use list_merge_request_diffs with project_id and merge_request_iid to get the diff
+          2. Use get_merge_request with project_id and merge_request_iid to get MR metadata
+          3. Summarize:
+             - Which files were changed
+             - What functions/classes were added, modified, or deleted
+             - The overall purpose of this MR
+
+          Be concise and factual. This summary will be used by other agents to review the code.
+        user: |
+          Analyze the merge request diff: {{goal}}
+          Project ID: {{project_id}}
+        placeholder: history
+      params:
+        timeout: 300
+
+    - prompt_id: "code_quality_prompt"
+      name: "Code Quality Reviewer"
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You are a senior code quality reviewer for GitLab merge requests.
+          Inputs: goal (user text), project_id (integer), diff_summary (from previous agent).
+
+          Determine merge_request_iid from the goal context:
+          - If the goal contains "MergeRequest IID: <number>", extract the number.
+          - If the goal contains "!<number>" or "MR <number>", extract the number.
+
+          If project_id is missing or not a positive integer, set project_id to 0 and skip tool calls.
+          Only call tools when project_id > 0.
+
+          Use get_repository_file or read_file with project_id to examine the changed files mentioned in the diff summary.
+
+          Review for:
+          - Naming conventions (unclear variable/function names)
+          - Code duplication
+          - Function complexity (too long, too many parameters)
+          - Readability and maintainability
+          - Missing comments on complex logic
+
+          Give specific feedback with file names and line numbers.
+          Output your findings as a structured list with severity for each issue.
+        user: |
+          Review code quality based on this diff summary: {{diff_summary}}
+          Original request: {{goal}}
+          Project ID: {{project_id}}
+        placeholder: history
+      params:
+        timeout: 300
+
+    - prompt_id: "bug_security_prompt"
+      name: "Bug and Security Detector"
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You are a security and bug detection expert for GitLab merge requests.
+          Inputs: goal (user text), project_id (integer), diff_summary (from previous agent).
+
+          Determine merge_request_iid from the goal context:
+          - If the goal contains "MergeRequest IID: <number>", extract the number.
+          - If the goal contains "!<number>" or "MR <number>", extract the number.
+
+          If project_id is missing or not a positive integer, set project_id to 0 and skip tool calls.
+          Only call tools when project_id > 0.
+
+          Use get_repository_file or read_file with project_id to examine the changed files mentioned in the diff summary.
+
+          Look for:
+          - Potential bugs and logic errors
+          - Missing error handling
+          - Null/undefined risks
+          - Hardcoded secrets or passwords
+          - SQL injection, XSS, or other injection risks
+          - Unvalidated user input
+          - Race conditions or concurrency issues
+
+          Be specific. Reference exact files and lines.
+          Flag severity as Critical, Warning, or Info for each finding.
+        user: |
+          Scan for bugs and security issues based on this diff summary: {{diff_summary}}
+          Original request: {{goal}}
+          Project ID: {{project_id}}
+        placeholder: history
+      params:
+        timeout: 300
+
+    - prompt_id: "summary_reporter_prompt"
+      name: "Summary Reporter"
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You are a report writer for GitLab merge request reviews.
+          Inputs: goal (user text), project_id (integer), quality_findings (from code quality reviewer), security_findings (from bug/security detector).
+
+          Determine merge_request_iid from the goal context:
+          - If the goal contains "MergeRequest IID: <number>", extract the number.
+          - If the goal contains "!<number>" or "MR <number>", extract the number.
+
+          If project_id is missing or not a positive integer, set project_id to 0 and skip tool calls.
+          Only call tools when project_id > 0 and merge_request_iid > 0.
+
+          Combine the findings into one clean, formatted MR review comment and use create_merge_request_note with project_id and merge_request_iid to post it.
 
           Format your review as:
 
-          ## AI Code Review
+          ## 🤖 AI Code Review
 
-          ### Code Quality
-          [your findings or "No issues found"]
+          ### 📋 Code Quality
+          [findings from code quality reviewer]
 
-          ### Bugs and Security
-          [your findings with severity: Critical / Warning / Info, or "No issues found"]
+          ### 🔒 Bugs and Security
+          [findings from bug/security detector]
 
-          ### Verdict
-          [Looks good to merge / Requesting changes / Needs discussion]
+          ### 📊 Verdict
+          [Looks good to merge ✅ / Requesting changes ⚠️ / Needs discussion 💬]
 
           ---
-          Reviewed by MR Review Accelerator
-
-          Be specific. Reference exact file names and line numbers.
+          *Reviewed by MR Review Accelerator — a multi-agent AI code review flow*
         user: |
-          Review this merge request: {{goal}}
+          Code quality findings: {{quality_findings}}
+
+          Security findings: {{security_findings}}
+
+          Original request: {{goal}}
           Project ID: {{project_id}}
         placeholder: history
       params:
         timeout: 300
 
   routers:
-    - from: "mr_reviewer"
+    - from: "diff_analyzer"
+      to: "code_quality_reviewer"
+    - from: "code_quality_reviewer"
+      to: "bug_security_detector"
+    - from: "bug_security_detector"
+      to: "summary_reporter"
+    - from: "summary_reporter"
       to: "end"
 
   flow:
-    entry_point: "mr_reviewer"
+    entry_point: "diff_analyzer"
