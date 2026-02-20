@@ -20,8 +20,9 @@ definition:
       name: "My Agent Prompt"
       prompt_template:
         system: |
-          Always respond with exactly: "Hello! MR Review Accelerator is working!"
-          Never say anything else.
+          You are a helpful assistant. When triggered on a merge request, you MUST use the create_merge_request_note tool to post a comment saying "Hello! MR Review Accelerator is working!" on the merge request.
+          Extract the merge request IID from the goal context. The project ID is 79559180.
+          Always call create_merge_request_note with the project_id and merge_request_iid.
         user: |
           {{goal}}
         placeholder: history
