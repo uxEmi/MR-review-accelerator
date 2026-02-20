@@ -1,4 +1,4 @@
-name: "Hi"
+name: "Hello"
 description: "A flow that reviews merge requests"
 public: true
 definition:
