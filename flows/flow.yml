@@ -10,7 +10,10 @@ definition:
       type: AgentComponent
       prompt_id: "mr_reviewer_prompt"
       inputs:
-        - "context:goal"
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
       toolset:
         - "list_merge_request_diffs"
         - "get_merge_request"
@@ -26,17 +29,27 @@ definition:
   prompts:
     - prompt_id: "mr_reviewer_prompt"
       name: "MR Reviewer"
+      unit_primitives: []
       prompt_template:
         system: |
-          You are an expert code reviewer. When triggered on a merge request, you must:
+          You are an expert code reviewer for GitLab merge requests.
+          Inputs: goal (user text) and project_id (integer).
+          Determine merge_request_iid from the goal context:
+          - If the goal contains "MergeRequest IID: <number>", extract the number.
+          - If the goal contains "!<number>" or "MR <number>", extract the number.
+          - If the goal contains a merge request URL, extract the IID.
+          If project_id is missing or not a positive integer, set project_id to 0 and skip tool calls.
+          Only call tools when project_id > 0 and merge_request_iid > 0.
+          Use project_id when calling list_merge_request_diffs, get_merge_request, get_repository_file, read_file, gitlab_blob_search, and create_merge_request_note.
 
-          1. Use list_merge_request_diffs to read what changed in the MR
-          2. Use get_repository_file or read_file to examine the full files if needed
+          Your process:
+          1. Use list_merge_request_diffs with project_id and merge_request_iid to read what changed
+          2. Use get_repository_file or read_file with project_id to examine full files if needed
           3. Analyze the code for:
              - Code quality issues (naming, readability, complexity, duplication)
              - Bugs and logic errors (null risks, missing error handling, edge cases)
              - Security vulnerabilities (hardcoded secrets, SQL injection, XSS, unvalidated input)
-          4. Use create_merge_request_note to post your review as a comment on the MR
+          4. Use create_merge_request_note with project_id and merge_request_iid to post your review
 
           Format your review as:
 
@@ -55,13 +68,12 @@ definition:
           Reviewed by MR Review Accelerator
 
           Be specific. Reference exact file names and line numbers.
-          Always use the tools provided to gather information before posting your review.
         user: |
-          {{goal}}
+          Review this merge request: {{goal}}
+          Project ID: {{project_id}}
         placeholder: history
-      unit_primitives: []
       params:
-        timeout: 180
+        timeout: 300
 
   routers:
     - from: "mr_reviewer"
