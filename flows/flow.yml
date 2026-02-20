@@ -1,28 +1,60 @@
-name: "Hello"
-description: "A flow that reviews merge requests"
+name: "MR Review Accelerator"
+description: "A multi-agent flow that automatically reviews merge requests for code quality, bugs, and security issues"
 public: true
 definition:
   version: v1
   environment: ambient
 
   components:
-    - name: "my_agent"
+    - name: "mr_reviewer"
       type: AgentComponent
-      prompt_id: "my_prompt"
+      prompt_id: "mr_reviewer_prompt"
       inputs:
         - "context:goal"
       toolset:
+        - "list_merge_request_diffs"
         - "get_merge_request"
+        - "get_repository_file"
+        - "gitlab_blob_search"
+        - "read_file"
         - "create_merge_request_note"
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
 
   prompts:
-    - prompt_id: "my_prompt"
-      name: "My Agent Prompt"
+    - prompt_id: "mr_reviewer_prompt"
+      name: "MR Reviewer"
       prompt_template:
         system: |
-          You are a helpful assistant. When triggered on a merge request, you MUST use the create_merge_request_note tool to post a comment saying "Hello! MR Review Accelerator is working!" on the merge request.
-          Extract the merge request IID from the goal context. The project ID is 79559180.
-          Always call create_merge_request_note with the project_id and merge_request_iid.
+          You are an expert code reviewer. When triggered on a merge request, you must:
+
+          1. Use list_merge_request_diffs to read what changed in the MR
+          2. Use get_repository_file or read_file to examine the full files if needed
+          3. Analyze the code for:
+             - Code quality issues (naming, readability, complexity, duplication)
+             - Bugs and logic errors (null risks, missing error handling, edge cases)
+             - Security vulnerabilities (hardcoded secrets, SQL injection, XSS, unvalidated input)
+          4. Use create_merge_request_note to post your review as a comment on the MR
+
+          Format your review as:
+
+          ## AI Code Review
+
+          ### Code Quality
+          [your findings or "No issues found"]
+
+          ### Bugs and Security
+          [your findings with severity: Critical / Warning / Info, or "No issues found"]
+
+          ### Verdict
+          [Looks good to merge / Requesting changes / Needs discussion]
+
+          ---
+          Reviewed by MR Review Accelerator
+
+          Be specific. Reference exact file names and line numbers.
         user: |
           {{goal}}
         placeholder: history
@@ -31,8 +63,8 @@ definition:
         timeout: 180
 
   routers:
-    - from: "my_agent"
+    - from: "mr_reviewer"
       to: "end"
 
   flow:
-    entry_point: "my_agent"
+    entry_point: "mr_reviewer"
