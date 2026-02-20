@@ -30,7 +30,7 @@ definition:
           as: "goal"
         - from: "context:project_id"
           as: "project_id"
-        - from: "diff_analyzer:output"
+        - from: "context:diff_analyzer.final_answer"
           as: "diff_summary"
       toolset:
         - "get_repository_file"
@@ -49,7 +49,7 @@ definition:
           as: "goal"
         - from: "context:project_id"
           as: "project_id"
-        - from: "diff_analyzer:output"
+        - from: "context:diff_analyzer.final_answer"
           as: "diff_summary"
       toolset:
         - "get_repository_file"
@@ -68,9 +68,9 @@ definition:
           as: "goal"
         - from: "context:project_id"
           as: "project_id"
-        - from: "code_quality_reviewer:output"
+        - from: "context:code_quality_reviewer.final_answer"
           as: "quality_findings"
-        - from: "bug_security_detector:output"
+        - from: "context:bug_security_detector.final_answer"
           as: "security_findings"
       toolset:
         - "create_merge_request_note"
