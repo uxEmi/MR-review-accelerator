@@ -11,7 +11,9 @@ definition:
       prompt_id: "my_prompt"
       inputs:
         - "context:goal"
-      toolset: []
+      toolset:
+        - "get_merge_request"
+        - "create_merge_request_note"
 
   prompts:
     - prompt_id: "my_prompt"
